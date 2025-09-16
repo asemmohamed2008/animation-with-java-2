@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Galaxy Particles</title>
+  <style>
+    body{
+      margin: 0;
+      height: 100vh;
+      background: radial-gradient(circle at center, #0d0d1a, #000);
+      overflow: hidden;
+    }
+    canvas{
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="galaxy"></canvas>
+
+  <script>
+    const canvas = document.getElementById("galaxy");
+    const ctx = canvas.getContext("2d");
+
+    let w = window.innerWidth;
+    let h = window.innerHeight;
+    const particles = [];
+    const numParticles = 120;
+
+    function resizeCanvas() {
+      const ratio = window.devicePixelRatio || 1;
+      // set actual pixel size for sharpness on high-DPI screens
+      canvas.width = Math.floor(window.innerWidth * ratio);
+      canvas.height = Math.floor(window.innerHeight * ratio);
+      // keep CSS size as logical pixels
+      canvas.style.width = window.innerWidth + "px";
+      canvas.style.height = window.innerHeight + "px";
+      // scale drawing so we can keep coordinates in CSS pixels
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+      w = window.innerWidth;
+      h = window.innerHeight;
+
+      // if resized, keep particles inside bounds
+      particles.forEach(p => {
+        if (p.x > w) p.x = Math.random() * w;
+        if (p.y > h) p.y = Math.random() * h;
+      });
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    class Particle {
+      constructor(){
+        this.x = Math.random() * w;
+        this.y = Math.random() * h;
+        this.radius = Math.random() * 2 + 0.5;
+        this.color = `hsl(${Math.random() * 360}, 70%, 60%)`; // backticks!
+        this.speedX = (Math.random() - 0.5) * 0.8;
+        this.speedY = (Math.random() - 0.5) * 0.8;
+      }
+      move() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if (this.x <= 0 || this.x >= w) this.speedX *= -1;
+        if (this.y <= 0 || this.y >= h) this.speedY *= -1;
+      }
+      draw(){
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < numParticles; i++) {
+      particles.push(new Particle());
+    }
+
+    let mouse = { x: null, y: null };
+    window.addEventListener("mousemove", e => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+    window.addEventListener("mouseout", () => { mouse.x = null; mouse.y = null; });
+
+    function connectParticles() {
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 120) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.strokeStyle = `rgba(255,255,255,${1 - dist / 120})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    function animation(){
+      ctx.clearRect(0, 0, w, h);
+      for (const p of particles) {
+        p.move();
+        p.draw();
+
+        if (mouse.x !== null && mouse.y !== null) {
+          const dx = mouse.x - p.x;
+          const dy = mouse.y - p.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 150) {
+            const pull = (150 - dist) / 150 * 0.05; // قوة الجذب (قابلة للتعديل)
+            p.x += dx * pull;
+            p.y += dy * pull;
+          }
+        }
+      }
+
+      connectParticles();
+      requestAnimationFrame(animation);
+    }
+
+    animation();
+  </script>
+</body>
+</html>
